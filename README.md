@@ -15,6 +15,18 @@ npm run dev          # http://localhost:3000
 
 With no database configured the site runs in **preview mode**: a clearly-labelled sample catalogue and stock photos are shown so every customer feature can be tried. Account sign-in and the admin dashboard show **"Awaiting configuration"**. Nothing is simulated.
 
+## Your Supabase project (already set up)
+
+- Project: **ksl-store** (`vmwdaaylwcpflcoyjnmu`, London region), on your Supabase account.
+- Both migrations in `supabase/migrations/` have been applied, and the four starter categories exist.
+- `.env.local` for this project:
+  ```
+  NEXT_PUBLIC_SUPABASE_URL=https://vmwdaaylwcpflcoyjnmu.supabase.co
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YaGFKJGPBIcmpL-Jvz55Wg_5d6hHk0V
+  ```
+  (The publishable key is designed to be public; the database rules protect the data.)
+- **Remaining step: create your admin login** (step 4 below).
+
 ## Connect the database (enables admin, accounts, real products)
 
 1. Create a project at [supabase.com](https://supabase.com).

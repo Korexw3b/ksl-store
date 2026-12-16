@@ -14,8 +14,11 @@ function useSettingsForm(initial: StoreSettings) {
   const [busy, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(0);
+  const trackUpload = (b: boolean) => setUploading((n) => Math.max(0, n + (b ? 1 : -1)));
   const save = (patch: Partial<StoreSettings>) => (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploading) return;
     setErr(null);
     setMsg(null);
     start(async () => {
@@ -25,7 +28,7 @@ function useSettingsForm(initial: StoreSettings) {
       router.refresh();
     });
   };
-  return { s, setS, busy, msg, err, save };
+  return { s, setS, busy, msg, err, save, uploading, trackUpload };
 }
 
 /** datetime-local <-> ISO helpers */
@@ -37,7 +40,7 @@ const toLocal = (iso: string | null) => {
 const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null);
 
 export function HomepageForm({ settings }: { settings: StoreSettings }) {
-  const { s, setS, busy, msg, err, save } = useSettingsForm(settings);
+  const { s, setS, busy, msg, err, save, uploading, trackUpload } = useSettingsForm(settings);
   const hero = s.hero, promo = s.promo, story = s.story, ann = s.announcement;
   const setHero = (p: Partial<typeof hero>) => setS({ ...s, hero: { ...hero, ...p } });
   const setPromo = (p: Partial<typeof promo>) => setS({ ...s, promo: { ...promo, ...p } });
@@ -67,7 +70,7 @@ export function HomepageForm({ settings }: { settings: StoreSettings }) {
           <Field label="Second link text"><Input value={hero.secondaryLabel} maxLength={30} onChange={(e) => setHero({ secondaryLabel: e.target.value })} /></Field>
           <Field label="Second link"><Input value={hero.secondaryLink} onChange={(e) => setHero({ secondaryLink: e.target.value })} /></Field>
         </div>
-        <ImageListEditor value={hero.images} onChange={(images) => setHero({ images })} max={6} folder="hero" label="Hero images (slideshow; portrait works best)" />
+        <ImageListEditor onBusyChange={trackUpload} value={hero.images} onChange={(images) => setHero({ images })} max={6} folder="hero" label="Hero images (slideshow; portrait works best)" />
       </Card>
 
       <Card title="Promotional banner" description="Only shown when enabled and within the dates you set.">
@@ -81,24 +84,24 @@ export function HomepageForm({ settings }: { settings: StoreSettings }) {
           <Field label="Starts (optional)"><Input type="datetime-local" value={toLocal(promo.startsAt)} onChange={(e) => setPromo({ startsAt: fromLocal(e.target.value) })} /></Field>
           <Field label="Ends (optional)"><Input type="datetime-local" value={toLocal(promo.endsAt)} onChange={(e) => setPromo({ endsAt: fromLocal(e.target.value) })} /></Field>
         </div>
-        <ImageListEditor value={promo.imageUrl ? [promo.imageUrl] : []} onChange={(u) => setPromo({ imageUrl: u[0] ?? "" })} max={1} folder="promo" label="Promotion image" />
+        <ImageListEditor onBusyChange={trackUpload} value={promo.imageUrl ? [promo.imageUrl] : []} onChange={(u) => setPromo({ imageUrl: u[0] ?? "" })} max={1} folder="promo" label="Promotion image" />
         {promo.enabled && !promo.headline && <p className="text-[12px] text-cobalt">Add a headline — the banner stays hidden without one.</p>}
       </Card>
 
       <Card title="Brand story">
         <Field label="Heading" hint="The last word is highlighted in blue."><Input value={story.heading} maxLength={80} onChange={(e) => setStory({ heading: e.target.value })} /></Field>
         <Field label="Text"><Textarea value={story.body} maxLength={800} onChange={(e) => setStory({ body: e.target.value })} /></Field>
-        <ImageListEditor value={story.imageUrl ? [story.imageUrl] : []} onChange={(u) => setStory({ imageUrl: u[0] ?? "" })} max={1} folder="editorial" label="Main image" />
-        <ImageListEditor value={story.secondaryImageUrl ? [story.secondaryImageUrl] : []} onChange={(u) => setStory({ secondaryImageUrl: u[0] ?? "" })} max={1} folder="editorial" label="Detail image" />
+        <ImageListEditor onBusyChange={trackUpload} value={story.imageUrl ? [story.imageUrl] : []} onChange={(u) => setStory({ imageUrl: u[0] ?? "" })} max={1} folder="editorial" label="Main image" />
+        <ImageListEditor onBusyChange={trackUpload} value={story.secondaryImageUrl ? [story.secondaryImageUrl] : []} onChange={(u) => setStory({ secondaryImageUrl: u[0] ?? "" })} max={1} folder="editorial" label="Detail image" />
       </Card>
 
-      <SaveBar busy={busy} message={msg} error={err} />
+      <SaveBar busy={busy} uploading={uploading} message={msg} error={err} />
     </form>
   );
 }
 
 export function SettingsForm({ settings }: { settings: StoreSettings }) {
-  const { s, setS, busy, msg, err, save } = useSettingsForm(settings);
+  const { s, setS, busy, msg, err, save, uploading, trackUpload } = useSettingsForm(settings);
   const setSocial = (k: keyof StoreSettings["socials"], v: string) => setS({ ...s, socials: { ...s.socials, [k]: v } });
 
   return (
@@ -127,8 +130,8 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
         <Field label="Store name"><Input value={s.storeName} maxLength={60} onChange={(e) => setS({ ...s, storeName: e.target.value })} /></Field>
         <Field label="Tagline"><Input value={s.tagline} maxLength={60} onChange={(e) => setS({ ...s, tagline: e.target.value })} /></Field>
         <p className="text-[12px] text-steel">The official KSL logo is built in. Upload replacements only if the logo changes (transparent PNG).</p>
-        <ImageListEditor value={s.logoUrl ? [s.logoUrl] : []} onChange={(u) => setS({ ...s, logoUrl: u[0] ?? null })} max={1} folder="brand" label="Logo for light backgrounds (dark logo)" />
-        <ImageListEditor value={s.logoLightUrl ? [s.logoLightUrl] : []} onChange={(u) => setS({ ...s, logoLightUrl: u[0] ?? null })} max={1} folder="brand" label="Logo for dark backgrounds (white logo)" />
+        <ImageListEditor onBusyChange={trackUpload} value={s.logoUrl ? [s.logoUrl] : []} onChange={(u) => setS({ ...s, logoUrl: u[0] ?? null })} max={1} folder="brand" label="Logo for light backgrounds (dark logo)" />
+        <ImageListEditor onBusyChange={trackUpload} value={s.logoLightUrl ? [s.logoLightUrl] : []} onChange={(u) => setS({ ...s, logoLightUrl: u[0] ?? null })} max={1} folder="brand" label="Logo for dark backgrounds (white logo)" />
       </Card>
 
       <Card title="Contact information" description="Only filled-in details are shown on the site.">
@@ -149,7 +152,7 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
         <p className="text-[13px] text-steel">Manage admin users and passwords in Supabase → Authentication. Add or remove admins in the <code>admins</code> table.</p>
       </Card>
 
-      <SaveBar busy={busy} message={msg} error={err} />
+      <SaveBar busy={busy} uploading={uploading} message={msg} error={err} />
     </form>
   );
 }

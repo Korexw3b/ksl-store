@@ -27,12 +27,15 @@ export function ImageListEditor({
   folder,
   max = 12,
   label = "Images",
+  onBusyChange,
 }: {
   value: string[];
   onChange: (urls: string[]) => void;
   folder: string;
   max?: number;
   label?: string;
+  /** lets the parent form block saving while an upload is in progress */
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -42,6 +45,7 @@ export function ImageListEditor({
   const onFiles = async (files: FileList | null) => {
     if (!files?.length) return;
     setBusy(true);
+    onBusyChange?.(true);
     setError(null);
     const added: string[] = [];
     for (const f of Array.from(files).slice(0, max - value.length)) {
@@ -53,6 +57,7 @@ export function ImageListEditor({
     }
     onChange([...value, ...added]);
     setBusy(false);
+    onBusyChange?.(false);
     if (input.current) input.current.value = "";
   };
 

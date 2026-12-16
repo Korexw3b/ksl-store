@@ -44,6 +44,8 @@ export function ProductForm({ product, categories }: { product: Product | null; 
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [uploading, setUploading] = useState(0);
+  const trackUpload = (b: boolean) => setUploading((n) => Math.max(0, n + (b ? 1 : -1)));
   const set = (patch: Partial<ProductInput>) => {
     setP((cur) => ({ ...cur, ...patch }));
     setMsg(null);
@@ -52,6 +54,7 @@ export function ProductForm({ product, categories }: { product: Product | null; 
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploading) return;
     setErr(null);
     start(async () => {
       const r = await saveProduct(p, product?.id ?? null);
@@ -98,7 +101,7 @@ export function ProductForm({ product, categories }: { product: Product | null; 
       </Card>
 
       <Card title="Images" description="The first image is the main product photo. JPG, PNG, WebP or AVIF up to 8 MB.">
-        <ImageListEditor value={p.images} onChange={(images) => set({ images })} folder="products" label="Product photos" />
+        <ImageListEditor onBusyChange={trackUpload} value={p.images} onChange={(images) => set({ images })} folder="products" label="Product photos" />
       </Card>
 
       <Card title="Pricing">
@@ -181,7 +184,7 @@ export function ProductForm({ product, categories }: { product: Product | null; 
         </Card>
       )}
 
-      <SaveBar busy={busy} message={msg} error={err} label={product ? "Save product" : "Create product"} />
+      <SaveBar busy={busy} uploading={uploading} message={msg} error={err} label={product ? "Save product" : "Create product"} />
     </form>
   );
 }

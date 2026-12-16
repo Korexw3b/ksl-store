@@ -143,20 +143,24 @@ function AuthForms() {
 
 function Profile({ user }: { user: User }) {
   const db = getBrowserClient()!;
-  const [profile, setProfile] = useState({ full_name: "", phone: "" });
+  const [profile, setProfile] = useState({ full_name: (user.user_metadata?.full_name as string) ?? "", phone: "" });
+  const [loaded, setLoaded] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [open, setOpen] = useState<"profile" | "security" | null>(null);
 
   useEffect(() => {
     db.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle().then(({ data }) => {
-      if (data) setProfile({ full_name: data.full_name ?? "", phone: data.phone ?? "" });
+      if (data) setProfile((cur) => ({ full_name: data.full_name || cur.full_name, phone: data.phone ?? "" }));
+      setLoaded(true);
     });
   }, [db, user.id]);
 
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!loaded) return;
     const full_name = profile.full_name.trim().slice(0, 80);
+    if (full_name.length < 2) return setStatus("Please enter your name.");
     const { error } = await db.from("profiles").upsert({ id: user.id, full_name, phone: profile.phone.trim().slice(0, 30) });
     if (!error) await db.auth.updateUser({ data: { full_name } });
     setStatus(error ? error.message : "Profile saved.");
@@ -182,7 +186,7 @@ function Profile({ user }: { user: User }) {
         <form onSubmit={saveProfile} className="space-y-3 rounded-2xl border border-line p-4">
           <Field label="Full name"><Input value={profile.full_name} onChange={(e) => setProfile({ ...profile, full_name: e.target.value })} maxLength={80} autoComplete="name" /></Field>
           <Field label="Phone (optional)"><Input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} maxLength={30} inputMode="tel" autoComplete="tel" /></Field>
-          <Button type="submit" variant="dark" className="w-full">Save profile</Button>
+          <Button type="submit" variant="dark" className="w-full" disabled={!loaded}>{loaded ? "Save profile" : "Loading…"}</Button>
         </form>
       )}
       <Row icon={Settings} label="Account settings" onClick={() => setOpen(open === "security" ? null : "security")} expanded={open === "security"} />

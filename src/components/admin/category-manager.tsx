@@ -56,10 +56,10 @@ export function CategoryManager({ categories, counts }: { categories: Category[]
                   <p className="text-[12px] text-steel">/{c.slug} · {counts[c.id] ?? 0} products</p>
                 </div>
                 <div className="flex flex-col">
-                  <button onClick={() => move(i, -1)} disabled={i === 0} className="grid size-8 place-items-center disabled:opacity-25" aria-label={`Move ${c.name} up`}><ArrowUp size={15} /></button>
-                  <button onClick={() => move(i, 1)} disabled={i === categories.length - 1} className="grid size-8 place-items-center disabled:opacity-25" aria-label={`Move ${c.name} down`}><ArrowDown size={15} /></button>
+                  <button onClick={() => move(i, -1)} disabled={pending || i === 0} className="grid size-8 place-items-center disabled:opacity-25" aria-label={`Move ${c.name} up`}><ArrowUp size={15} /></button>
+                  <button onClick={() => move(i, 1)} disabled={pending || i === categories.length - 1} className="grid size-8 place-items-center disabled:opacity-25" aria-label={`Move ${c.name} down`}><ArrowDown size={15} /></button>
                 </div>
-                <button onClick={() => run(() => saveCategory({ ...c, isVisible: !c.isVisible }, c.id))} className="grid size-9 place-items-center rounded-full bg-mist" aria-label={c.isVisible ? `Hide ${c.name}` : `Show ${c.name}`}>
+                <button onClick={() => run(() => saveCategory({ ...c, isVisible: !c.isVisible }, c.id))} disabled={pending} className="grid size-9 place-items-center rounded-full bg-mist" aria-label={c.isVisible ? `Hide ${c.name}` : `Show ${c.name}`}>
                   {c.isVisible ? <Eye size={15} /> : <EyeOff size={15} />}
                 </button>
                 <button onClick={() => setEditing(c.id)} className="grid size-9 place-items-center rounded-full bg-mist" aria-label={`Edit ${c.name}`}><Pencil size={15} /></button>
@@ -85,19 +85,21 @@ export function CategoryManager({ categories, counts }: { categories: Category[]
 }
 
 function CategoryEditor({ category, onSave, onCancel, busy }: { category: Category | null; onSave: (c: CategoryInput) => void; onCancel: () => void; busy: boolean }) {
+  const [uploading, setUploading] = useState(0);
+  const trackUpload = (b: boolean) => setUploading((n) => Math.max(0, n + (b ? 1 : -1)));
   const [c, setC] = useState<CategoryInput>(
     category ? { name: category.name, slug: category.slug, description: category.description, imageUrl: category.imageUrl, isVisible: category.isVisible } : { name: "", slug: "", description: "", imageUrl: null, isVisible: true },
   );
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onSave(c); }} className="space-y-3 rounded-[18px] bg-white p-3 ring-1 ring-cobalt">
+    <form onSubmit={(e) => { e.preventDefault(); if (!uploading) onSave(c); }} className="space-y-3 rounded-[18px] bg-white p-3 ring-1 ring-cobalt">
       <Field label="Name"><Input value={c.name} required maxLength={60} onChange={(e) => setC({ ...c, name: e.target.value, slug: category ? c.slug : slugify(e.target.value) })} /></Field>
       <Field label="URL slug" hint={`/shop?category=${c.slug || "…"}`}><Input value={c.slug} onChange={(e) => setC({ ...c, slug: slugify(e.target.value) })} /></Field>
       <Field label="Description"><Textarea value={c.description} maxLength={300} onChange={(e) => setC({ ...c, description: e.target.value })} className="!min-h-20" /></Field>
-      <ImageListEditor value={c.imageUrl ? [c.imageUrl] : []} onChange={(u) => setC({ ...c, imageUrl: u[0] ?? null })} max={1} folder="categories" label="Category image" />
+      <ImageListEditor onBusyChange={trackUpload} value={c.imageUrl ? [c.imageUrl] : []} onChange={(u) => setC({ ...c, imageUrl: u[0] ?? null })} max={1} folder="categories" label="Category image" />
       <Toggle label="Visible in store" checked={c.isVisible} onChange={(isVisible) => setC({ ...c, isVisible })} />
       <div className="flex gap-2">
         <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
-        <Button type="submit" className="flex-1" disabled={busy}>{busy ? "Saving…" : "Save category"}</Button>
+        <Button type="submit" className="flex-1" disabled={busy || uploading > 0}>{uploading ? "Uploading image…" : busy ? "Saving…" : "Save category"}</Button>
       </div>
     </form>
   );

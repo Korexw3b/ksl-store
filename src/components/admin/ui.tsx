@@ -29,14 +29,14 @@ export function StatusPill({ status }: { status: string }) {
   return <span className={`label rounded-full px-2 py-0.5 font-semibold ${cls}`}>{status}</span>;
 }
 
-export function SaveBar({ busy, message, error, label = "Save changes", onClick }: { busy: boolean; message?: string | null; error?: string | null; label?: string; onClick?: () => void }) {
+export function SaveBar({ busy, uploading = 0, message, error, label = "Save changes", onClick }: { busy: boolean; uploading?: number; message?: string | null; error?: string | null; label?: string; onClick?: () => void }) {
   return (
     <div className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-white/95 px-4 py-3 backdrop-blur" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}>
       {(error || message) && (
         <p role={error ? "alert" : "status"} className={`mb-2 text-[13px] font-medium ${error ? "text-cobalt" : "text-emerald-700"}`}>{error || message}</p>
       )}
-      <button type={onClick ? "button" : "submit"} onClick={onClick} disabled={busy} className="h-12 w-full rounded-full bg-cobalt text-[13px] font-bold uppercase tracking-wider text-white transition active:scale-[0.98] disabled:opacity-50">
-        {busy ? "Saving…" : label}
+      <button type={onClick ? "button" : "submit"} onClick={onClick} disabled={busy || uploading > 0} className="h-12 w-full rounded-full bg-cobalt text-[13px] font-bold uppercase tracking-wider text-white transition active:scale-[0.98] disabled:opacity-50">
+        {uploading > 0 ? "Uploading image…" : busy ? "Saving…" : label}
       </button>
     </div>
   );
