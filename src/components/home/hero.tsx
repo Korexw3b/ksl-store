@@ -36,7 +36,7 @@ export function Hero() {
       ref={ref}
       aria-roledescription="carousel"
       aria-label="KSL campaign"
-      className="grain relative h-[min(88svh,780px)] min-h-[560px] overflow-hidden bg-ink text-white"
+      className="grain relative flex min-h-[min(88svh,780px)] flex-col justify-end overflow-hidden bg-ink text-white"
     >
       {/* Imagery */}
       <motion.div style={{ y: imgY }} className="absolute inset-0">
@@ -83,7 +83,7 @@ export function Hero() {
       </p>
 
       {/* Copy */}
-      <motion.div style={{ y: textY }} className="absolute inset-x-0 bottom-0 mx-auto max-w-xl px-5 pb-8">
+      <motion.div style={{ y: textY }} className="relative mx-auto w-full max-w-xl px-5 pb-8 pt-[calc(var(--header-h)+env(safe-area-inset-top,0px)+28px)]">
         <motion.p
           className="label mb-4 flex items-center gap-2 text-white/80"
           initial={{ opacity: 0, x: -12 }}
@@ -93,7 +93,7 @@ export function Hero() {
           <span className="inline-block h-[2px] w-6 bg-cobalt" />
           {hero.eyebrow}
         </motion.p>
-        <h1 className="font-display text-[clamp(3.4rem,19vw,6.5rem)]">
+        <h1 className="font-display text-[clamp(3rem,16.5vw,6rem)]">
           {hero.headline.split("\n").map((line, i) => (
             <span key={i} className="block overflow-hidden pb-[0.04em]">
               <motion.span
