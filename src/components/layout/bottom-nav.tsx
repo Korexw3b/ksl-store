@@ -61,7 +61,11 @@ function BottomNavView({ pathname }: { pathname: string }) {
 }
 
 function BottomNavWithPath() {
-  return <BottomNavView pathname={usePathname()} />;
+  // Render the same markup as the server/fallback until hydrated, so a
+  // statically prerendered shell never mismatches the browser's first render.
+  const pathname = usePathname();
+  const hydrated = useHydrated();
+  return <BottomNavView pathname={hydrated ? pathname : ""} />;
 }
 
 /** usePathname() must sit behind Suspense on dynamic routes; the fallback renders without an active state. */

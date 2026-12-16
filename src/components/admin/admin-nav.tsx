@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Suspense } from "react";
+import { useHydrated } from "@/store/hooks";
 import { usePathname, useRouter } from "next/navigation";
 import { ExternalLink, LogOut } from "lucide-react";
 import { getBrowserClient } from "@/lib/supabase/client";
@@ -54,7 +55,11 @@ function AdminNavView({ pathname }: { pathname: string }) {
 }
 
 function AdminNavWithPath() {
-  return <AdminNavView pathname={usePathname()} />;
+  // Render the same markup as the server/fallback until hydrated, so a
+  // statically prerendered shell never mismatches the browser's first render.
+  const pathname = usePathname();
+  const hydrated = useHydrated();
+  return <AdminNavView pathname={hydrated ? pathname : ""} />;
 }
 
 /** usePathname() must sit behind Suspense on dynamic routes; the fallback renders without an active state. */
